@@ -1,0 +1,984 @@
+
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartCart – Einkaufsliste & Budget-Manager</title>
+    <!-- Google Fonts: Inter für moderne Lesbarkeit -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5.3 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    
+    <style>
+        /* Individuelle Farbpalette & Bootstrap-Anpassungen (Smaragdgrün & Dunkelblau) */
+        :root {
+            --brand-primary: #0f172a;      /* Tiefes Dunkelblau / Slate */
+            --brand-accent: #10b981;       /* Frisches Smaragdgrün */
+            --brand-accent-hover: #059669;
+            --brand-bg: #f1f5f9;
+            --card-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--brand-bg);
+            color: #1e293b;
+        }
+
+        /* Individuelle Navbar */
+        .navbar-custom {
+            background: linear-gradient(135deg, var(--brand-primary) 0%, #1e293b 100%);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+        }
+
+        /* Individuelle Primär-Buttons */
+        .btn-emerald {
+            background-color: var(--brand-accent);
+            border-color: var(--brand-accent);
+            color: #ffffff;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .btn-emerald:hover {
+            background-color: var(--brand-accent-hover);
+            border-color: var(--brand-accent-hover);
+            color: #ffffff;
+            transform: translateY(-1px);
+        }
+
+        /* Navigation Tabs (View-Umschalter) */
+        .nav-pills-custom .nav-link {
+            color: #cbd5e1;
+            font-weight: 500;
+            border-radius: 0.6rem;
+            padding: 0.55rem 1.1rem;
+            transition: all 0.2s ease;
+        }
+
+        .nav-pills-custom .nav-link:hover {
+            color: #ffffff;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .nav-pills-custom .nav-link.active {
+            background-color: var(--brand-accent);
+            color: #ffffff;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
+        }
+
+        /* Karten-Styling */
+        .custom-card {
+            border: none;
+            border-radius: 1rem;
+            box-shadow: var(--card-shadow);
+            background-color: #ffffff;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .item-card {
+            border-left: 5px solid var(--brand-accent);
+        }
+
+        .item-card.checked-item {
+            border-left-color: #94a3b8;
+            background-color: #f8fafc;
+            opacity: 0.78;
+        }
+
+        .item-card.checked-item .item-title {
+            text-decoration: line-through;
+            color: #64748b;
+        }
+
+        /* Kategorie-spezifische Bootstrap-Badges (Individuell gestylt) */
+        .badge-cat-obst { background-color: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .badge-cat-kuehl { background-color: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+        .badge-cat-back { background-color: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        .badge-cat-getraenke { background-color: #f3e8ff; color: #6b21a8; border: 1px solid #e9d5ff; }
+        .badge-cat-haushalt { background-color: #ffe4e6; color: #9f1239; border: 1px solid #fecdd3; }
+        .badge-cat-sonstiges { background-color: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+
+        /* Stat-Cards im Header */
+        .summary-pill {
+            background: #ffffff;
+            border-radius: 0.85rem;
+            padding: 0.85rem 1.1rem;
+            box-shadow: var(--card-shadow);
+            border-bottom: 3px solid transparent;
+        }
+        .summary-pill.total { border-bottom-color: var(--brand-primary); }
+        .summary-pill.open { border-bottom-color: #f59e0b; }
+        .summary-pill.done { border-bottom-color: var(--brand-accent); }
+
+        /* Checkbox vergrößern für Touch-Freundlichkeit */
+        .form-check-input-lg {
+            width: 1.45rem;
+            height: 1.45rem;
+            cursor: pointer;
+        }
+        .form-check-input-lg:checked {
+            background-color: var(--brand-accent);
+            border-color: var(--brand-accent);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NAVBAR MIT VIEW-UMSCHALTER -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top py-3">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center fw-bold fs-4" href="#">
+                <span class="bg-success bg-opacity-25 text-success p-2 rounded-3 me-2 d-inline-flex">
+                    <i class="bi bi-cart-check-fill text-white"></i>
+                </span>
+                SmartCart
+            </a>
+
+            <!-- Funktionale Views Navigation (Tabs) -->
+            <ul class="nav nav-pills nav-pills-custom ms-auto gap-2" id="viewTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active d-flex align-items-center gap-2" id="tab-list" type="button" role="tab">
+                        <i class="bi bi-list-check"></i>
+                        <span>Einkaufsliste</span>
+                        <span class="badge rounded-pill bg-light text-dark ms-1" id="nav-badge-count">0</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link d-flex align-items-center gap-2" id="tab-stats" type="button" role="tab">
+                        <i class="bi bi-pie-chart-fill"></i>
+                        <span>Budget & Statistik</span>
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- HAUPTBEREICH -->
+    <main class="container my-4">
+
+        <!-- DYNAMISCHE ECHTZEIT-PREISÜBERSICHT (Immer sichtbar oben) -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="summary-pill total h-100">
+                    <div class="text-muted small fw-semibold text-uppercase">Gesamtsumme</div>
+                    <div class="fs-4 fw-bold text-dark mt-1" id="stat-total-price">0,00 €</div>
+                    <div class="small text-muted"><span id="stat-total-items">0</span> Artikel gesamt</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="summary-pill open h-100">
+                    <div class="text-muted small fw-semibold text-uppercase">Noch offen</div>
+                    <div class="fs-4 fw-bold text-warning mt-1" id="stat-open-price">0,00 €</div>
+                    <div class="small text-muted"><span id="stat-open-items">0</span> Artikel offen</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="summary-pill done h-100">
+                    <div class="text-muted small fw-semibold text-uppercase">Im Einkaufswagen</div>
+                    <div class="fs-4 fw-bold text-success mt-1" id="stat-done-price">0,00 €</div>
+                    <div class="small text-muted"><span id="stat-done-items">0</span> erledigt</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="summary-pill h-100" id="budget-mini-card">
+                    <div class="text-muted small fw-semibold text-uppercase">Restbudget</div>
+                    <div class="fs-4 fw-bold mt-1" id="stat-remaining-budget">50,00 €</div>
+                    <div class="small text-muted">Limit: <span id="stat-budget-limit-display">50,00 €</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- GLOBALE BOOTSTRAP-ALERT-BOX FÜR FEHLERBEHANDLUNG & FEEDBACK -->
+        <div id="alert-container" class="mb-3"></div>
+
+        <!-- =====================================================================
+             FUNKTIONALE VIEW 1: EINKAUFSLISTE (Hinzufügen, Filtern, Sortieren)
+             ===================================================================== -->
+        <section id="view-shopping-list">
+            <div class="row g-4">
+                <!-- LINKE SPALTE: Formular zum Hinzufügen / Bearbeiten -->
+                <div class="col-lg-4">
+                    <div class="card custom-card p-4 sticky-lg-top" style="top: 90px; z-index: 10;">
+                        <h5 class="fw-bold mb-3 d-flex align-items-center gap-2" id="form-title">
+                            <i class="bi bi-plus-circle-fill text-success"></i>
+                            <span>Neuer Artikel</span>
+                        </h5>
+                        
+                        <form id="item-form" novalidate>
+                            <input type="hidden" id="edit-item-id" value="">
+
+                            <div class="mb-3">
+                                <label for="item-name" class="form-label fw-semibold small">Artikelname *</label>
+                                <input type="text" class="form-control rounded-3" id="item-name" placeholder="z. B. Bio-Vollmilch 1L" required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="item-category" class="form-label fw-semibold small">Kategorie *</label>
+                                <select class="form-select rounded-3" id="item-category">
+                                    <option value="Obst & Gemüse">🍎 Obst & Gemüse</option>
+                                    <option value="Kühlregal">🧀 Kühlregal</option>
+                                    <option value="Backwaren">🥖 Backwaren</option>
+                                    <option value="Getränke">🥤 Getränke</option>
+                                    <option value="Haushalt">🧼 Haushalt</option>
+                                    <option value="Sonstiges">📦 Sonstiges</option>
+                                </select>
+                            </div>
+
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label for="item-quantity" class="form-label fw-semibold small">Menge *</label>
+                                    <input type="number" class="form-control rounded-3" id="item-quantity" value="1" min="1" step="1" required>
+                                </div>
+                                <div class="col-6">
+                                    <label for="item-price" class="form-label fw-semibold small">Einzelpreis (€) *</label>
+                                    <input type="number" class="form-control rounded-3" id="item-price" placeholder="1.99" min="0" step="0.01" required>
+                                </div>
+                            </div>
+
+                            <!-- Live-Vorschau des Zwischenpreises im Formular -->
+                            <div class="bg-light rounded-3 p-2 mb-3 d-flex justify-content-between align-items-center px-3">
+                                <span class="small text-muted">Zwischensumme:</span>
+                                <span class="fw-bold text-dark" id="form-preview-total">0,00 €</span>
+                            </div>
+
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-emerald py-2 rounded-3" id="submit-btn">
+                                    <i class="bi bi-plus-lg me-1"></i> Auf die Liste setzen
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary py-2 rounded-3 d-none" id="cancel-edit-btn">
+                                    Bearbeitung abbrechen
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- RECHTE SPALTE: Filter, Sortierung & Artikel-Karten -->
+                <div class="col-lg-8">
+                    <!-- Filter- & Suchleiste -->
+                    <div class="card custom-card p-3 mb-3">
+                        <div class="row g-2 align-items-center">
+                            <!-- Live-Suche (Input-Event) -->
+                            <div class="col-md-4">
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                                    <input type="text" class="form-control border-start-0" id="filter-search" placeholder="Artikel suchen...">
+                                </div>
+                            </div>
+                            <!-- Kategorie-Filter (Change-Event) -->
+                            <div class="col-6 col-md-4">
+                                <select class="form-select" id="filter-category">
+                                    <option value="ALL">Alle Kategorien</option>
+                                    <option value="Obst & Gemüse">Obst & Gemüse</option>
+                                    <option value="Kühlregal">Kühlregal</option>
+                                    <option value="Backwaren">Backwaren</option>
+                                    <option value="Getränke">Getränke</option>
+                                    <option value="Haushalt">Haushalt</option>
+                                    <option value="Sonstiges">Sonstiges</option>
+                                </select>
+                            </div>
+                            <!-- Sortierung (Change-Event) -->
+                            <div class="col-6 col-md-4">
+                                <select class="form-select" id="sort-items">
+                                    <option value="newest">Sortieren: Neueste zuerst</option>
+                                    <option value="status">Offene zuerst</option>
+                                    <option value="name-asc">Name (A – Z)</option>
+                                    <option value="price-desc">Gesamtpreis (Hoch – Niedrig)</option>
+                                    <option value="price-asc">Gesamtpreis (Niedrig – Hoch)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Schnellaktionen unter den Filtern -->
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 pt-2 border-top gap-2">
+                            <span class="small text-muted" id="filter-result-info">Zeige alle Artikel</span>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-danger rounded-3" id="btn-clear-checked">
+                                    <i class="bi bi-check2-all me-1"></i>Erledigte entfernen
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DYNAMISCHE ARTIKEL-LISTE (Bootstrap Cards) -->
+                    <div id="shopping-list-container" class="d-flex flex-column gap-2">
+                        <!-- Wird per JavaScript befüllt -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             FUNKTIONALE VIEW 2: BUDGET & STATISTIK-DASHBOARD
+             ===================================================================== -->
+        <section id="view-statistics" class="d-none">
+            <div class="row g-4">
+                <!-- Budget-Limit Einstellung & Fortschrittsbalken -->
+                <div class="col-lg-5">
+                    <div class="card custom-card p-4 h-100">
+                        <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                            <i class="bi bi-wallet2 text-success"></i>
+                            <span>Einkaufs-Budget verwalten</span>
+                        </h5>
+                        <p class="text-muted small">
+                            Lege dein maximales Budget für diesen Einkauf fest. SmartCart warnt dich automatisch, sobald deine Liste das Limit überschreitet.
+                        </p>
+
+                        <div class="mb-4">
+                            <label for="budget-input" class="form-label fw-semibold small">Budget-Limit in Euro (€)</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control rounded-start-3" id="budget-input" min="1" step="1" value="50">
+                                <button class="btn btn-emerald rounded-end-3" type="button" id="save-budget-btn">
+                                    Speichern
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Visueller Budget-Fortschritt -->
+                        <div class="bg-light p-3 rounded-3 mb-3">
+                            <div class="d-flex justify-content-between small fw-semibold mb-1">
+                                <span>Budget-Auslastung</span>
+                                <span id="budget-percent-text">0%</span>
+                            </div>
+                            <div class="progress" style="height: 16px; border-radius: 8px;">
+                                <div id="budget-progress-bar" class="progress-bar bg-success progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                            </div>
+                            <div class="d-flex justify-content-between small text-muted mt-2">
+                                <span>Aktuell: <strong id="budget-current-spent">0,00 €</strong></span>
+                                <span>Limit: <strong id="budget-max-display">50,00 €</strong></span>
+                            </div>
+                        </div>
+
+                        <div id="budget-status-alert"></div>
+                    </div>
+                </div>
+
+                <!-- Kostenaufschlüsselung nach Kategorien -->
+                <div class="col-lg-7">
+                    <div class="card custom-card p-4 h-100">
+                        <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                            <i class="bi bi-bar-chart-steps text-primary"></i>
+                            <span>Ausgaben nach Kategorien</span>
+                        </h5>
+                        <p class="text-muted small mb-4">
+                            Dynamische Auswertung aller geplanten und bereits im Einkaufswagen befindlichen Artikel nach Kategorie.
+                        </p>
+
+                        <div id="category-breakdown-container" class="d-flex flex-column gap-3">
+                            <!-- Wird per JavaScript befüllt -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LocalStorage & Entwickler-Tools für Dokumentation / Abgabe -->
+                <div class="col-12">
+                    <div class="card custom-card p-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                            <div>
+                                <h6 class="fw-bold mb-1"><i class="bi bi-database-gear me-2 text-secondary"></i>Datenverwaltung & LocalStorage (Projekt-Tools)</h6>
+                                <p class="text-muted small mb-0">
+                                    Alle Daten werden lokal im Browser (<code>localStorage</code>) gespeichert. Nutze diese Optionen zum Testen oder für eure Projektdokumentation.
+                                </p>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-outline-primary btn-sm rounded-3" id="btn-export-json">
+                                    <i class="bi bi-code-slash me-1"></i>JSON-Struktur anzeigen
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm rounded-3" id="btn-reset-demo">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i>Beispieldaten laden
+                                </button>
+                                <button type="button" class="btn btn-outline-danger btn-sm rounded-3" id="btn-clear-all">
+                                    <i class="bi bi-trash3 me-1"></i>Alles löschen
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Ausklappbare JSON-Ansicht für Screenshots in der Doku -->
+                        <div id="json-preview-box" class="mt-3 d-none">
+                            <label class="form-label small fw-bold text-muted">Aktueller Inhalt von <code>localStorage.getItem('smartcart_data_v1')</code>:</label>
+                            <pre class="bg-dark text-success p-3 rounded-3 small mb-0" style="max-height: 250px; overflow-y: auto;" id="json-preview-content"></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- =========================================================================
+         ANWENDUNGSLOGIK (Reines JavaScript, Modular & Gut Kommentiert)
+         ========================================================================= -->
+    <script>
+        /**
+         * 1. DATENSTRUKTUR & LOCALSTORAGE KONFIGURATION
+         * Speichert ein zentrales Objekt mit Budget-Limit und Array aller Artikel-Objekte.
+         */
+        const STORAGE_KEY = 'smartcart_data_v1';
+
+        // Beispiel-Startdaten für den ersten Start
+        const DEFAULT_DATA = {
+            budgetLimit: 50.00,
+            items: [
+                { id: 1700000000001, name: 'Bio-Bananen (1 Bund)', category: 'Obst & Gemüse', quantity: 1, price: 2.49, checked: false },
+                { id: 1700000000002, name: 'Gouda Jung in Scheiben', category: 'Kühlregal', quantity: 2, price: 2.79, checked: true },
+                { id: 1700000000003, name: 'Vollkorn-Semmeln', category: 'Backwaren', quantity: 4, price: 0.65, checked: false },
+                { id: 1700000000004, name: 'Mineralwasser Prickelnd 1,5L', category: 'Getränke', quantity: 6, price: 0.89, checked: false },
+                { id: 1700000000005, name: 'Geschirrspültabs', category: 'Haushalt', quantity: 1, price: 6.99, checked: true }
+            ]
+        };
+
+        // Zentraler Anwendungszustand (State)
+        let appState = loadFromLocalStorage();
+
+        /**
+         * Lädt Daten aus dem LocalStorage oder initialisiert Standarddaten
+         */
+        function loadFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    saveToLocalStorage(DEFAULT_DATA);
+                    return JSON.parse(JSON.stringify(DEFAULT_DATA));
+                }
+                const parsed = JSON.parse(raw);
+                // Sicherheitsprüfung auf gültige Struktur
+                if (!Array.isArray(parsed.items)) parsed.items = [];
+                if (typeof parsed.budgetLimit !== 'number' || parsed.budgetLimit <= 0) parsed.budgetLimit = 50.00;
+                return parsed;
+            } catch (error) {
+                console.error('Fehler beim Laden aus LocalStorage:', error);
+                return JSON.parse(JSON.stringify(DEFAULT_DATA));
+            }
+        }
+
+        /**
+         * Speichert den aktuellen State als JSON-String im LocalStorage
+         */
+        function saveToLocalStorage(data = appState) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch (error) {
+                showAlert('Speicherfehler: Daten konnten nicht im Browser gespeichert werden.', 'danger');
+            }
+        }
+
+        /**
+         * 2. HILFSFUNKTIONEN (Formatierung, Badges, Alerts)
+         */
+        function formatCurrency(amount) {
+            return amount.toLocaleString('de-AT', { style: 'currency', currency: 'EUR' });
+        }
+
+        function getCategoryBadgeClass(category) {
+            const map = {
+                'Obst & Gemüse': 'badge-cat-obst',
+                'Kühlregal': 'badge-cat-kuehl',
+                'Backwaren': 'badge-cat-back',
+                'Getränke': 'badge-cat-getraenke',
+                'Haushalt': 'badge-cat-haushalt',
+                'Sonstiges': 'badge-cat-sonstiges'
+            };
+            return map[category] || 'badge-cat-sonstiges';
+        }
+
+        /**
+         * Zeigt eine Bootstrap-Alert-Nachricht für Fehlerbehandlung & Nutzerfeedback an
+         */
+        function showAlert(message, type = 'danger') {
+            const container = document.getElementById('alert-container');
+            const iconMap = {
+                danger: 'bi-exclamation-triangle-fill',
+                success: 'bi-check-circle-fill',
+                warning: 'bi-exclamation-circle-fill',
+                info: 'bi-info-circle-fill'
+            };
+            const icon = iconMap[type] || 'bi-info-circle-fill';
+
+            container.innerHTML = `
+                <div class="alert alert-${type} alert-dismissible fade show rounded-3 shadow-sm d-flex align-items-center mb-0" role="alert">
+                    <i class="bi ${icon} me-2 fs-5"></i>
+                    <div>${message}</div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Schließen"></button>
+                </div>
+            `;
+
+            // Automatisch nach 4.5 Sekunden ausblenden (bei Erfolg/Info)
+            if (type === 'success' || type === 'info') {
+                setTimeout(() => {
+                    const alertEl = container.querySelector('.alert');
+                    if (alertEl) {
+                        const bsAlert = bootstrap.Alert.getOrCreateInstance(alertEl);
+                        bsAlert.close();
+                    }
+                }, 4500);
+            }
+        }
+
+        /**
+         * 3. VIEW-NAVIGATION (Umschalten zwischen funktionalen Views)
+         */
+        const tabListBtn = document.getElementById('tab-list');
+        const tabStatsBtn = document.getElementById('tab-stats');
+        const viewShoppingList = document.getElementById('view-shopping-list');
+        const viewStatistics = document.getElementById('view-statistics');
+
+        function switchView(viewName) {
+            if (viewName === 'list') {
+                tabListBtn.classList.add('active');
+                tabStatsBtn.classList.remove('active');
+                viewShoppingList.classList.remove('d-none');
+                viewStatistics.classList.add('d-none');
+            } else {
+                tabStatsBtn.classList.add('active');
+                tabListBtn.classList.remove('active');
+                viewStatistics.classList.remove('d-none');
+                viewShoppingList.classList.add('d-none');
+                renderStatisticsView();
+            }
+        }
+
+        tabListBtn.addEventListener('click', () => switchView('list'));
+        tabStatsBtn.addEventListener('click', () => switchView('stats'));
+
+        /**
+         * 4. DYNAMISCHE BERECHNUNGEN & UI-RENDERING
+         */
+        function calculateTotals() {
+            let totalSum = 0;
+            let openSum = 0;
+            let doneSum = 0;
+            let openCount = 0;
+            let doneCount = 0;
+
+            appState.items.forEach(item => {
+                const itemTotal = item.quantity * item.price;
+                totalSum += itemTotal;
+                if (item.checked) {
+                    doneSum += itemTotal;
+                    doneCount++;
+                } else {
+                    openSum += itemTotal;
+                    openCount++;
+                }
+            });
+
+            return {
+                totalSum,
+                openSum,
+                doneSum,
+                totalCount: appState.items.length,
+                openCount,
+                doneCount,
+                remainingBudget: appState.budgetLimit - totalSum
+            };
+        }
+
+        /**
+         * Aktualisiert die oberen Echtzeit-Statistik-Karten
+         */
+        function updateSummaryHeader() {
+            const stats = calculateTotals();
+
+            document.getElementById('stat-total-price').textContent = formatCurrency(stats.totalSum);
+            document.getElementById('stat-total-items').textContent = stats.totalCount;
+            document.getElementById('nav-badge-count').textContent = stats.openCount;
+
+            document.getElementById('stat-open-price').textContent = formatCurrency(stats.openSum);
+            document.getElementById('stat-open-items').textContent = stats.openCount;
+
+            document.getElementById('stat-done-price').textContent = formatCurrency(stats.doneSum);
+            document.getElementById('stat-done-items').textContent = stats.doneCount;
+
+            const remEl = document.getElementById('stat-remaining-budget');
+            const miniCard = document.getElementById('budget-mini-card');
+            remEl.textContent = formatCurrency(stats.remainingBudget);
+            document.getElementById('stat-budget-limit-display').textContent = formatCurrency(appState.budgetLimit);
+
+            if (stats.remainingBudget < 0) {
+                remEl.className = 'fs-4 fw-bold text-danger mt-1';
+                miniCard.style.borderBottomColor = '#dc3545';
+            } else {
+                remEl.className = 'fs-4 fw-bold text-primary mt-1';
+                miniCard.style.borderBottomColor = '#3b82f6';
+            }
+        }
+
+        /**
+         * Rendert View 1: Gefilterte und sortierte Einkaufsliste als Bootstrap-Cards
+         */
+        function renderShoppingList() {
+            const container = document.getElementById('shopping-list-container');
+            const searchQuery = document.getElementById('filter-search').value.trim().toLowerCase();
+            const categoryFilter = document.getElementById('filter-category').value;
+            const sortOption = document.getElementById('sort-items').value;
+
+            // 1. Filtern
+            let filtered = appState.items.filter(item => {
+                const matchesSearch = item.name.toLowerCase().includes(searchQuery);
+                const matchesCat = categoryFilter === 'ALL' || item.category === categoryFilter;
+                return matchesSearch && matchesCat;
+            });
+
+            // 2. Sortieren
+            filtered.sort((a, b) => {
+                if (sortOption === 'name-asc') return a.name.localeCompare(b.name, 'de');
+                if (sortOption === 'price-desc') return (b.price * b.quantity) - (a.price * a.quantity);
+                if (sortOption === 'price-asc') return (a.price * a.quantity) - (b.price * b.quantity);
+                if (sortOption === 'status') return Number(a.checked) - Number(b.checked);
+                return b.id - a.id; // 'newest'
+            });
+
+            // Info-Text aktualisieren
+            document.getElementById('filter-result-info').textContent = 
+                `Zeige ${filtered.length} von ${appState.items.length} Artikeln`;
+
+            // Leerer Zustand
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="card custom-card p-5 text-center text-muted">
+                        <i class="bi bi-basket2 fs-1 mb-2 text-secondary"></i>
+                        <h6 class="fw-bold text-dark">Keine Artikel gefunden</h6>
+                        <p class="small mb-0">Füge links einen neuen Artikel hinzu oder passe deine Filtereinstellungen an.</p>
+                    </div>
+                `;
+                updateSummaryHeader();
+                return;
+            }
+
+            // Karten generieren
+            container.innerHTML = filtered.map(item => {
+                const lineTotal = item.quantity * item.price;
+                const badgeClass = getCategoryBadgeClass(item.category);
+                const statusBadge = item.checked 
+                    ? `<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill"><i class="bi bi-check2 me-1"></i>Im Wagen</span>`
+                    : `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill">Offen</span>`;
+
+                return `
+                    <div class="card custom-card item-card ${item.checked ? 'checked-item' : ''} p-3">
+                        <div class="d-flex align-items-center justify-content-between gap-3">
+                            <!-- Checkbox & Titel -->
+                            <div class="d-flex align-items-center gap-3 flex-grow-1 min-w-0">
+                                <input class="form-check-input form-check-input-lg flex-shrink-0 mt-0" 
+                                       type="checkbox" 
+                                       ${item.checked ? 'checked' : ''} 
+                                       onchange="toggleItemChecked(${item.id})"
+                                       aria-label="Artikel abhaken">
+                                
+                                <div class="min-w-0">
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                        <span class="fw-bold fs-6 item-title text-truncate">${escapeHTML(item.name)}</span>
+                                        <span class="badge ${badgeClass} rounded-pill">${escapeHTML(item.category)}</span>
+                                        ${statusBadge}
+                                    </div>
+                                    <div class="small text-muted">
+                                        Menge: <strong>${item.quantity}x</strong> &middot; Einzelpreis: ${formatCurrency(item.price)}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Gesamtpreis & Aktionen -->
+                            <div class="d-flex align-items-center gap-3 flex-shrink-0">
+                                <div class="text-end">
+                                    <div class="fw-bold fs-5 text-dark">${formatCurrency(lineTotal)}</div>
+                                </div>
+                                <div class="btn-group" role="group">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-start-3" 
+                                            onclick="startEditItem(${item.id})" title="Bearbeiten">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-end-3" 
+                                            onclick="deleteItem(${item.id})" title="Löschen">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            updateSummaryHeader();
+        }
+
+        /**
+         * Rendert View 2: Budget & Statistik-Dashboard
+         */
+        function renderStatisticsView() {
+            const stats = calculateTotals();
+            document.getElementById('budget-input').value = appState.budgetLimit;
+            document.getElementById('budget-current-spent').textContent = formatCurrency(stats.totalSum);
+            document.getElementById('budget-max-display').textContent = formatCurrency(appState.budgetLimit);
+
+            // Prozentberechnung für Fortschrittsbalken
+            const rawPercent = (stats.totalSum / appState.budgetLimit) * 100;
+            const cappedPercent = Math.min(100, Math.max(0, rawPercent));
+            const progressBar = document.getElementById('budget-progress-bar');
+            const statusAlert = document.getElementById('budget-status-alert');
+
+            document.getElementById('budget-percent-text').textContent = `${rawPercent.toFixed(1)}%`;
+            progressBar.style.width = `${cappedPercent}%`;
+
+            if (rawPercent > 100) {
+                progressBar.className = 'progress-bar bg-danger progress-bar-striped progress-bar-animated';
+                statusAlert.innerHTML = `
+                    <div class="alert alert-danger rounded-3 mb-0 small d-flex align-items-center">
+                        <i class="bi bi-exclamation-octagon-fill fs-5 me-2"></i>
+                        <div><strong>Budget überschritten!</strong> Du liegst um <strong>${formatCurrency(Math.abs(stats.remainingBudget))}</strong> über deinem Limit.</div>
+                    </div>
+                `;
+            } else if (rawPercent >= 80) {
+                progressBar.className = 'progress-bar bg-warning progress-bar-striped progress-bar-animated';
+                statusAlert.innerHTML = `
+                    <div class="alert alert-warning rounded-3 mb-0 small d-flex align-items-center">
+                        <i class="bi bi-exclamation-triangle-fill fs-5 me-2"></i>
+                        <div><strong>Achtung:</strong> Du hast bereits über 80% deines Budgets verplant.</div>
+                    </div>
+                `;
+            } else {
+                progressBar.className = 'progress-bar bg-success progress-bar-striped progress-bar-animated';
+                statusAlert.innerHTML = `
+                    <div class="alert alert-success rounded-3 mb-0 small d-flex align-items-center">
+                        <i class="bi bi-shield-check fs-5 me-2"></i>
+                        <div>Alles im grünen Bereich! Du hast noch <strong>${formatCurrency(stats.remainingBudget)}</strong> verfügbar.</div>
+                    </div>
+                `;
+            }
+
+            // Kategorie-Aufschlüsselung berechnen
+            const categories = ['Obst & Gemüse', 'Kühlregal', 'Backwaren', 'Getränke', 'Haushalt', 'Sonstiges'];
+            const breakdownContainer = document.getElementById('category-breakdown-container');
+
+            breakdownContainer.innerHTML = categories.map(cat => {
+                const catItems = appState.items.filter(i => i.category === cat);
+                const catSum = catItems.reduce((acc, i) => acc + (i.price * i.quantity), 0);
+                const sharePercent = stats.totalSum > 0 ? (catSum / stats.totalSum) * 100 : 0;
+                const badgeClass = getCategoryBadgeClass(cat);
+
+                return `
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <div>
+                                <span class="badge ${badgeClass} rounded-pill me-2">${cat}</span>
+                                <span class="small text-muted">(${catItems.length} Artikel)</span>
+                            </div>
+                            <div class="fw-bold small">
+                                ${formatCurrency(catSum)} <span class="text-muted fw-normal">(${sharePercent.toFixed(0)}%)</span>
+                            </div>
+                        </div>
+                        <div class="progress" style="height: 10px; border-radius: 6px;">
+                            <div class="progress-bar bg-dark" role="progressbar" style="width: ${sharePercent}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /**
+         * 5. EVENT-HANDLING & CRUD-FUNKTIONEN (Hinzufügen, Bearbeiten, Löschen, Abhaken)
+         */
+        const itemForm = document.getElementById('item-form');
+        const nameInput = document.getElementById('item-name');
+        const categoryInput = document.getElementById('item-category');
+        const quantityInput = document.getElementById('item-quantity');
+        const priceInput = document.getElementById('item-price');
+        const editIdInput = document.getElementById('edit-item-id');
+
+        // Live-Vorschau des Zwischenpreises beim Tippen (Input-Events)
+        function updateFormPreview() {
+            const qty = parseFloat(quantityInput.value) || 0;
+            const prc = parseFloat(priceInput.value) || 0;
+            const total = Math.max(0, qty * prc);
+            document.getElementById('form-preview-total').textContent = formatCurrency(total);
+        }
+        quantityInput.addEventListener('input', updateFormPreview);
+        priceInput.addEventListener('input', updateFormPreview);
+
+        // Formular absenden (Validierung & Speichern)
+        itemForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const name = nameInput.value.trim();
+            const category = categoryInput.value;
+            const quantity = parseInt(quantityInput.value, 10);
+            const price = parseFloat(priceInput.value);
+
+            // Validierung & Fehlerbehandlung mit Bootstrap-Alerts
+            if (name.length < 2) {
+                showAlert('Ungültige Eingabe: Bitte gib einen Artikelnamen mit mindestens 2 Zeichen ein.', 'danger');
+                nameInput.focus();
+                return;
+            }
+            if (isNaN(quantity) || quantity <= 0) {
+                showAlert('Ungültige Menge: Die Menge muss mindestens 1 betragen.', 'danger');
+                quantityInput.focus();
+                return;
+            }
+            if (isNaN(price) || price < 0) {
+                showAlert('Ungültiger Preis: Bitte gib einen gültigen Einzelpreis (0,00 € oder höher) ein.', 'danger');
+                priceInput.focus();
+                return;
+            }
+
+            const editId = editIdInput.value;
+
+            if (editId) {
+                // Bestehenden Artikel aktualisieren
+                const index = appState.items.findIndex(i => i.id === Number(editId));
+                if (index !== -1) {
+                    appState.items[index].name = name;
+                    appState.items[index].category = category;
+                    appState.items[index].quantity = quantity;
+                    appState.items[index].price = price;
+                    showAlert(`Artikel <strong>"${escapeHTML(name)}"</strong> wurde aktualisiert.`, 'success');
+                }
+                resetFormMode();
+            } else {
+                // Neuen Artikel erstellen
+                const newItem = {
+                    id: Date.now(),
+                    name: name,
+                    category: category,
+                    quantity: quantity,
+                    price: price,
+                    checked: false
+                };
+                appState.items.unshift(newItem);
+                showAlert(`<strong>"${escapeHTML(name)}"</strong> wurde zur Einkaufsliste hinzugefügt.`, 'success');
+                itemForm.reset();
+                quantityInput.value = 1;
+                updateFormPreview();
+            }
+
+            saveToLocalStorage();
+            renderShoppingList();
+        });
+
+        // Artikel abhaken / Status ändern
+        window.toggleItemChecked = function (id) {
+            const item = appState.items.find(i => i.id === id);
+            if (item) {
+                item.checked = !item.checked;
+                saveToLocalStorage();
+                renderShoppingList();
+            }
+        };
+
+        // Artikel löschen
+        window.deleteItem = function (id) {
+            const item = appState.items.find(i => i.id === id);
+            if (!item) return;
+            appState.items = appState.items.filter(i => i.id !== id);
+            if (Number(editIdInput.value) === id) resetFormMode();
+            saveToLocalStorage();
+            renderShoppingList();
+            showAlert(`Artikel <strong>"${escapeHTML(item.name)}"</strong> wurde gelöscht.`, 'info');
+        };
+
+        // Artikel in den Bearbeitungsmodus laden
+        window.startEditItem = function (id) {
+            const item = appState.items.find(i => i.id === id);
+            if (!item) return;
+
+            editIdInput.value = item.id;
+            nameInput.value = item.name;
+            categoryInput.value = item.category;
+            quantityInput.value = item.quantity;
+            priceInput.value = item.price.toFixed(2);
+            updateFormPreview();
+
+            document.getElementById('form-title').innerHTML = `<i class="bi bi-pencil-square text-primary"></i><span>Artikel bearbeiten</span>`;
+            document.getElementById('submit-btn').innerHTML = `<i class="bi bi-check-lg me-1"></i> Änderungen speichern`;
+            document.getElementById('cancel-edit-btn').classList.remove('d-none');
+            nameInput.focus();
+        };
+
+        function resetFormMode() {
+            editIdInput.value = '';
+            itemForm.reset();
+            quantityInput.value = 1;
+            updateFormPreview();
+            document.getElementById('form-title').innerHTML = `<i class="bi bi-plus-circle-fill text-success"></i><span>Neuer Artikel</span>`;
+            document.getElementById('submit-btn').innerHTML = `<i class="bi bi-plus-lg me-1"></i> Auf die Liste setzen`;
+            document.getElementById('cancel-edit-btn').classList.add('d-none');
+        }
+
+        document.getElementById('cancel-edit-btn').addEventListener('click', resetFormMode);
+
+        // Filter & Sortier Events (Input & Change)
+        document.getElementById('filter-search').addEventListener('input', renderShoppingList);
+        document.getElementById('filter-category').addEventListener('change', renderShoppingList);
+        document.getElementById('sort-items').addEventListener('change', renderShoppingList);
+
+        // Alle erledigten Artikel entfernen
+        document.getElementById('btn-clear-checked').addEventListener('click', () => {
+            const checkedCount = appState.items.filter(i => i.checked).length;
+            if (checkedCount === 0) {
+                showAlert('Es sind aktuell keine abgehakten Artikel vorhanden.', 'info');
+                return;
+            }
+            appState.items = appState.items.filter(i => !i.checked);
+            saveToLocalStorage();
+            renderShoppingList();
+            showAlert(`${checkedCount} erledigte(r) Artikel wurden von der Liste entfernt.`, 'success');
+        });
+
+        // Budget speichern (View 2)
+        document.getElementById('save-budget-btn').addEventListener('click', () => {
+            const newBudget = parseFloat(document.getElementById('budget-input').value);
+            if (isNaN(newBudget) || newBudget <= 0) {
+                showAlert('Ungültiges Budget: Bitte gib einen Betrag größer als 0,00 € ein.', 'danger');
+                return;
+            }
+            appState.budgetLimit = newBudget;
+            saveToLocalStorage();
+            updateSummaryHeader();
+            renderStatisticsView();
+            showAlert(`Neues Budget-Limit von <strong>${formatCurrency(newBudget)}</strong> gespeichert!`, 'success');
+        });
+
+        // Entwickler- & Doku-Buttons (JSON anzeigen, Beispieldaten laden, Alles löschen)
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+            const box = document.getElementById('json-preview-box');
+            const content = document.getElementById('json-preview-content');
+            box.classList.toggle('d-none');
+            content.textContent = JSON.stringify(appState, null, 2);
+        });
+
+        document.getElementById('btn-reset-demo').addEventListener('click', () => {
+            appState = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            saveToLocalStorage();
+            renderShoppingList();
+            renderStatisticsView();
+            showAlert('Standard-Beispieldaten wurden wiederhergestellt.', 'info');
+        });
+
+        document.getElementById('btn-clear-all').addEventListener('click', () => {
+            appState.items = [];
+            saveToLocalStorage();
+            renderShoppingList();
+            renderStatisticsView();
+            showAlert('Alle Artikel wurden aus dem LocalStorage gelöscht.', 'warning');
+        });
+
+        // XSS-Schutz für Benutzereingaben
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Initialer Start beim Laden der Seite
+        document.addEventListener('DOMContentLoaded', () => {
+            renderShoppingList();
+            updateSummaryHeader();
+        });
+    </script>
+</body>
+</html>
